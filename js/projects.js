@@ -1,0 +1,166 @@
+document.addEventListener("DOMContentLoaded", async () => {
+    const container = document.getElementById("projects_container");
+    const menu = document.getElementById("project_menu");
+    const track = document.body.dataset.track || "all";
+    const assetRoot = "./";
+    const assetPath = (path) => path.startsWith("./") ? assetRoot + path.slice(2) : path;
+
+    const trackOrders = {
+        web: ["project_bingrae", "project_hospital", "project_tissot", "project_jeep", "project_innisfree"],
+        ecommerce: ["project_innisfree", "project_tissot", "project_bingrae", "project_jeep"]
+    };
+
+    const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#39;"
+    })[char]);
+
+    const textRow = (label, value) => `<p><span>${escapeHTML(label)}</span> ${escapeHTML(value)}</p>`;
+
+    const renderProject = (project) => {
+        const images = project.images.map((image) => `
+                    <div class="${escapeHTML(image.className)}">
+                        <img src="${escapeHTML(assetPath(image.src))}" alt="${escapeHTML(image.alt)}">
+                    </div>`).join("");
+
+        const roleInfo = project.roles?.length ? `
+                <p>${project.roles.map((role) => `<span>${escapeHTML(role.label)}</span> ${escapeHTML(role.value)}${(role.extraLines || []).map((line) => `<br>${escapeHTML(line)}`).join("")}`).join("<br>\n                    ")}</p>
+                <div class="project_role">
+                    ${textRow("인원 :", project.members)}
+                    ${textRow("작업 기간 :", project.period)}
+                </div>` : `
+                ${project.contribution ? textRow("담당 및 기여도 :", project.contribution) : ""}
+                ${textRow("인원 :", project.members)}
+                ${textRow("작업 기간 :", project.period)}`;
+
+        const breakdown = project.aiBreakdown ? `<p class="ai_breakdown">${escapeHTML(project.aiBreakdown)}</p>` : "";
+        const skills = project.skillLines.map(escapeHTML).join("<br>\n                    ");
+
+        const links = project.links.map((link) => {
+            const external = link.target === "_blank" ? ' target="_blank" rel="noopener noreferrer"' : "";
+            return `<p><span>${escapeHTML(link.label)}</span> <a href="${escapeHTML(assetPath(link.url))}"${external}>VIEW ↗</a></p>`;
+        }).join("\n                    ");
+
+        return `<div id="${escapeHTML(project.id)}" class="page_section">
+            <div class="project_wrap radius_20 padding_40">
+                <div class="project_visual">${images}
+                </div>
+                <div class="project_text">
+                    <h3 class="project_title_name">${escapeHTML(project.title)}</h3>
+                    ${project.sub_title ? `<p class="project_subtitle">${escapeHTML(project.sub_title)}</p>` : ""}
+                    ${roleInfo}
+                    <div class="ai_info">
+                        <p><span>AI 활용 :</span></p>
+                        ${breakdown}
+                        <p><span>사용 스킬 :</span> ${skills}</p>
+                    </div>
+                    <div class="project_links">
+                        ${links}
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    };
+
+    const renderStudy = (study, index) => `
+        <details class="mini_study" name="mini_studies" ${index === 0 ? "open" : ""}>
+            <summary class="mini_study_summary">
+                <span class="mini_study_number">${String(index + 1).padStart(2, "0")} / ${escapeHTML(study.type)}</span>
+                <span class="mini_study_title">${escapeHTML(study.title)}</span>
+                <span class="mini_study_symbol" aria-hidden="true"></span>
+            </summary>
+            <div class="mini_study_content">
+                <div class="mini_study_visual">
+                    <img src="${escapeHTML(assetPath(study.image))}" alt="${escapeHTML(study.alt)}">
+                </div>
+                <div class="mini_study_text">
+                    <p class="mini_study_category">${escapeHTML(study.category)}</p>
+                    <p class="mini_project_description">${escapeHTML(study.description)}</p>
+                    <a class="mini_study_footer" href="${escapeHTML(assetPath(study.link))}" target="_blank" rel="noopener noreferrer">
+                        ${escapeHTML(study.linkLabel)} ↗
+                    </a>
+                </div>
+            </div>
+        </details>`;
+
+    try {
+        const loadJSON = async (path) => {
+            const response = await fetch(path, { cache: "no-cache" });
+            if (!response.ok) throw new Error(`JSON 응답 오류: ${path} (${response.status})`);
+            return response.json();
+        };
+
+        const [allProjects, allStudies] = await Promise.all([
+            loadJSON(assetPath("./data/projects.json")),
+            loadJSON(assetPath("./data/studies.json"))
+        ]);
+
+        const order = trackOrders[track];
+        const projects = order
+            ? order.map((id) => allProjects.find((project) => project.id === id)).filter(Boolean)
+            : allProjects;
+        const studies = track === "ecommerce"
+            ? allStudies.filter((study) => study.title !== "Hospital CMS")
+                .sort((a, b) => Number(b.title === "TEA&FLOW") - Number(a.title === "TEA&FLOW"))
+            : allStudies;
+        const selectedCount = order ? 3 : 2;
+        const selectedProjects = projects.slice(0, selectedCount);
+        const otherProjects = projects.slice(selectedCount);
+        const contentLink = document.querySelectorAll('.project_index a')[1];
+        if (contentLink && projects.length) {
+            contentLink.setAttribute("href", "#" + projects[0].id);
+        }
+
+        const menuItem = (project, number) => `
+            <li>
+                <a href="#${escapeHTML(project.id)}" class="menu_intro">
+                    ${String(number).padStart(2, "0")}. ${escapeHTML(project.menu)}
+                </a>
+            </li>`;
+
+        menu.innerHTML = selectedProjects
+            .map((project, index) => menuItem(project, index + 1))
+            .join("") +
+            `<li><a href="#mini_projects" class="menu_intro">${String(selectedProjects.length + 1).padStart(2, "0")}. Mini Projects</a></li>`;
+
+        document.getElementById("other_project_menu").innerHTML = otherProjects
+            .map((project, index) => menuItem(project, index + selectedProjects.length + 2))
+            .join("");
+
+        const miniSection = `<section id="mini_projects" class="page_section">
+            <div class="mini_project_wrap radius_20 padding_40">
+                <div class="mini_project_header">
+                    <h3>Mini Projects</h3>
+                    <span>Design / Development Studies</span>
+                </div>
+                <div class="mini_study_list">
+                    ${studies.map(renderStudy).join("")}
+                </div>
+            </div>
+        </section>`;
+
+        container.innerHTML =
+            selectedProjects.map(renderProject).join("\n") +
+            miniSection +
+            otherProjects.map(renderProject).join("\n");
+
+        if (location.hash) {
+            const targetId = decodeURIComponent(location.hash.slice(1));
+            const target = document.getElementById(targetId);
+
+            if (target) {
+                target.scrollIntoView();
+            }
+        }
+    } catch (error) {
+        console.error("프로젝트 데이터를 불러오지 못했습니다.", error);
+        container.textContent = "프로젝트 목록을 불러오지 못했습니다.";
+    } finally {
+        const script = document.createElement("script");
+        script.src = assetPath("./js/index.js");
+        document.body.appendChild(script);
+    }
+});

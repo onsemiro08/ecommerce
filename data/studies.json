@@ -1,0 +1,22 @@
+[
+  {
+    "type": "Visual Study",
+    "title": "Personal Portfolio",
+    "category": "Typography / Editorial Layout",
+    "description": "산세리프 중심의 기존 화면에서 느낀 단조로움을 개선하기 위해 명조체, 비대칭 여백, 타이포그래피 위계를 탐색하고 포트폴리오의 시각적 표현을 다듬었습니다.",
+    "image": "./img/portfolio_study_02.jpg",
+    "alt": "개인 포트폴리오 디자인 개선 후 화면",
+    "link": "https://app.notion.com/p/42206f4560de8196b2a9daaff6b45dfe",
+    "linkLabel": "View Design Process"
+  },
+  {
+    "type": "Design System Study",
+    "title": "TEA&FLOW",
+    "category": "Brand Analysis / Component Design",
+    "description": "기존 브랜드의 디자인 규칙을 이해하기 위해 상품 카드의 타이포그래피, 간격과 정보 구조를 분석했습니다. 확인한 규칙을 바탕으로 재사용 가능한 컴포넌트를 제작하고 여러 상품에 적용했습니다.",
+    "image": "./img/portfolio_study_03.jpg",
+    "alt": "TEA&FLOW 상품 카드 구조 분석 및 컴포넌트 적용 화면",
+    "link": "https://app.notion.com/p/42706f4560de81239160d81ae407bf17",
+    "linkLabel": "View Design Study"
+  }
+]
